@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>账号记录复制工具</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --text: #17202a;
+      --muted: #667085;
+      --line: #d9dee7;
+      --soft-line: #edf0f5;
+      --primary: #1f7a5a;
+      --primary-dark: #155f45;
+      --danger: #b42318;
+      --danger-soft: #fff1f0;
+      --focus: rgba(31, 122, 90, 0.22);
+      --shadow: 0 10px 30px rgba(26, 34, 45, 0.08);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      width: min(1440px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 36px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .storage-key {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .count {
+      color: var(--muted);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .workspace {
+      display: grid;
+      gap: 14px;
+    }
+
+    .input-area,
+    .runner-area,
+    .list-area {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .input-area,
+    .runner-area {
+      padding: 14px;
+    }
+
+    textarea,
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--text);
+      font: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea:focus,
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--focus);
+    }
+
+    #rawInput {
+      min-height: 180px;
+      resize: vertical;
+      padding: 12px;
+      line-height: 1.55;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      min-height: 36px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 0 12px;
+      background: #eef2f6;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: #e2e7ee;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    button.primary:hover {
+      background: var(--primary-dark);
+    }
+
+    button.danger {
+      background: var(--danger-soft);
+      border-color: #ffd0cc;
+      color: var(--danger);
+    }
+
+    button.danger:hover {
+      background: #ffe3e0;
+    }
+
+    .runner-head {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(320px, 520px);
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+
+    .runner-head h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .webui-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    #webuiUrlInput {
+      min-height: 38px;
+      padding: 0 12px;
+    }
+
+    .runner-current {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+      border-top: 1px solid var(--soft-line);
+      padding-top: 12px;
+    }
+
+    .runner-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .current-grid {
+      display: grid;
+      grid-template-columns: 90px 180px minmax(160px, 1fr) minmax(180px, 1fr);
+      gap: 8px;
+    }
+
+    .current-field {
+      min-height: 62px;
+      border: 1px solid var(--soft-line);
+      border-radius: 6px;
+      padding: 8px;
+      background: #fbfcfe;
+    }
+
+    .current-field span {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .current-field strong {
+      display: block;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14px;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    #currentFull {
+      min-height: 74px;
+      resize: vertical;
+      padding: 10px;
+      background: #fbfcfe;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--soft-line);
+    }
+
+    #searchInput {
+      max-width: 420px;
+      min-height: 38px;
+      padding: 0 12px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1180px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--soft-line);
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 13px;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: #fbfcfe;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    tbody tr:hover {
+      background: #fbfcfd;
+    }
+
+    .col-index {
+      width: 56px;
+      text-align: center;
+    }
+
+    .col-prefix {
+      width: 80px;
+    }
+
+    .col-time {
+      width: 168px;
+    }
+
+    .col-phone {
+      width: 160px;
+    }
+
+    .col-password {
+      width: 180px;
+    }
+
+    .col-actions {
+      width: 360px;
+    }
+
+    .mono {
+      font-family: Consolas, "Courier New", monospace;
+      word-break: break-all;
+    }
+
+    .full-line {
+      color: #344054;
+      line-height: 1.45;
+      word-break: break-all;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .actions button {
+      min-height: 30px;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+
+    .empty {
+      padding: 28px 14px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    #toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: grid;
+      gap: 8px;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      min-width: 150px;
+      max-width: 360px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #17202a;
+      color: #ffffff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+      font-size: 14px;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: toast-in 0.18s ease forwards, toast-out 0.22s ease forwards 2.3s;
+    }
+
+    @keyframes toast-in {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes toast-out {
+      to {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+    }
+
+    dialog {
+      width: min(680px, calc(100% - 24px));
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0;
+      box-shadow: 0 24px 80px rgba(16, 24, 40, 0.25);
+    }
+
+    dialog::backdrop {
+      background: rgba(17, 24, 39, 0.45);
+    }
+
+    .dialog-head,
+    .dialog-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--soft-line);
+    }
+
+    .dialog-actions {
+      justify-content: flex-end;
+      border-top: 1px solid var(--soft-line);
+      border-bottom: 0;
+    }
+
+    .dialog-head h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 16px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    label.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label span {
+      font-weight: 600;
+    }
+
+    label input,
+    label textarea {
+      min-height: 38px;
+      padding: 8px 10px;
+      color: var(--text);
+    }
+
+    label textarea {
+      min-height: 96px;
+      resize: vertical;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        width: min(100% - 20px, 1440px);
+        padding-top: 16px;
+      }
+
+      header,
+      .runner-head,
+      .search-row {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .runner-head {
+        display: flex;
+      }
+
+      .webui-row,
+      .current-grid {
+        grid-template-columns: 1fr;
+      }
+
+      #searchInput {
+        max-width: none;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>账号记录复制工具</h1>
+        <div class="storage-key">localStorage: copy_tool_records_v1</div>
+      </div>
+      <div class="count" id="recordCount">0 / 0 条</div>
+    </header>
+
+    <section class="workspace">
+      <div class="input-area">
+        <textarea id="rawInput" spellcheck="false" placeholder="粘贴 txt 内容"></textarea>
+        <div class="toolbar">
+          <button class="primary" id="parseImportBtn" type="button">解析并导入</button>
+          <button id="replaceAllBtn" type="button">覆盖当前全部数据</button>
+          <button id="clearInputBtn" type="button">清空输入框</button>
+          <button id="exportBtn" type="button">导出备份</button>
+          <button id="importBtn" type="button">导入备份</button>
+          <button class="danger" id="deleteAllBtn" type="button">删除全部数据</button>
+          <input class="hidden" id="backupInput" type="file" accept="application/json,.json" />
+        </div>
+      </div>
+
+      <div class="runner-area">
+        <div class="runner-head">
+          <div>
+            <h2>顺序处理</h2>
+            <div class="count">开始后按当前粘贴内容的解析顺序逐条处理</div>
+          </div>
+          <label>
+            <span>WebUI 地址</span>
+            <div class="webui-row">
+              <input id="webuiUrlInput" type="url" placeholder="https://example.com 或 http://127.0.0.1:7860" />
+              <button id="openWebuiBtn" type="button">打开 WebUI</button>
+            </div>
+          </label>
+        </div>
+
+        <div class="toolbar">
+          <button class="primary" id="startRunnerBtn" type="button">开始</button>
+          <button id="prevRunnerBtn" type="button">上一个</button>
+          <button id="nextRunnerBtn" type="button">下一个</button>
+          <button id="copyCurrentFullBtn" type="button">复制当前整行</button>
+          <button id="copyCurrentPhoneBtn" type="button">复制当前手机号</button>
+          <button id="copyCurrentPasswordBtn" type="button">复制当前密码</button>
+        </div>
+
+        <div class="runner-current">
+          <div class="runner-meta">
+            <span id="runnerPosition">未开始</span>
+            <span id="runnerKey">当前无数据</span>
+          </div>
+          <div class="current-grid">
+            <div class="current-field">
+              <span>prefix</span>
+              <strong id="currentPrefix">-</strong>
+            </div>
+            <div class="current-field">
+              <span>time</span>
+              <strong id="currentTime">-</strong>
+            </div>
+            <div class="current-field">
+              <span>phone</span>
+              <strong id="currentPhone">-</strong>
+            </div>
+            <div class="current-field">
+              <span>password</span>
+              <strong id="currentPassword">-</strong>
+            </div>
+          </div>
+          <textarea id="currentFull" readonly spellcheck="false" placeholder="点击开始后显示当前完整行"></textarea>
+        </div>
+      </div>
+
+      <div class="list-area">
+        <div class="search-row">
+          <input id="searchInput" type="search" placeholder="搜索手机号、密码、时间" />
+          <div class="count" id="lastStatus">按时间倒序显示</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-index">序号</th>
+                <th class="col-prefix">prefix</th>
+                <th class="col-time">time</th>
+                <th class="col-phone">phone</th>
+                <th class="col-password">password</th>
+                <th>完整行</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="recordBody"></tbody>
+          </table>
+          <div class="empty hidden" id="emptyState">暂无记录</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="editDialog">
+    <form id="editForm" method="dialog">
+      <div class="dialog-head">
+        <h2>编辑记录</h2>
+        <button id="closeEditBtn" type="button">关闭</button>
+      </div>
+      <div class="form-grid">
+        <label>
+          <span>prefix</span>
+          <input id="editPrefix" autocomplete="off" />
+        </label>
+        <label>
+          <span>time</span>
+          <input id="editTime" autocomplete="off" placeholder="2026-05-22 07:06:43" />
+        </label>
+        <label>
+          <span>phone</span>
+          <input id="editPhone" autocomplete="off" placeholder="+55699846902XX" />
+        </label>
+        <label>
+          <span>password</span>
+          <input id="editPassword" autocomplete="off" />
+        </label>
+        <label class="full-width">
+          <span>完整行</span>
+          <textarea id="editFull" spellcheck="false"></textarea>
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button id="cancelEditBtn" type="button">取消</button>
+        <button class="primary" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    const STORAGE_KEY = "copy_tool_records_v1";
+    const WEBUI_URL_KEY = "copy_tool_webui_url_v1";
+    const TIME_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+    const PHONE_RE = /^[+\dXx]+$/;
+
+    const state = {
+      records: [],
+      runnerQueue: [],
+      runnerIndex: -1,
+      editingKey: null,
+      fullTouched: false
+    };
+
+    const els = {
+      rawInput: document.getElementById("rawInput"),
+      parseImportBtn: document.getElementById("parseImportBtn"),
+      replaceAllBtn: document.getElementById("replaceAllBtn"),
+      clearInputBtn: document.getElementById("clearInputBtn"),
+      exportBtn: document.getElementById("exportBtn"),
+      importBtn: document.getElementById("importBtn"),
+      deleteAllBtn: document.getElementById("deleteAllBtn"),
+      backupInput: document.getElementById("backupInput"),
+      webuiUrlInput: document.getElementById("webuiUrlInput"),
+      openWebuiBtn: document.getElementById("openWebuiBtn"),
+      startRunnerBtn: document.getElementById("startRunnerBtn"),
+      prevRunnerBtn: document.getElementById("prevRunnerBtn"),
+      nextRunnerBtn: document.getElementById("nextRunnerBtn"),
+      copyCurrentFullBtn: document.getElementById("copyCurrentFullBtn"),
+      copyCurrentPhoneBtn: document.getElementById("copyCurrentPhoneBtn"),
+      copyCurrentPasswordBtn: document.getElementById("copyCurrentPasswordBtn"),
+      runnerPosition: document.getElementById("runnerPosition"),
+      runnerKey: document.getElementById("runnerKey"),
+      currentPrefix: document.getElementById("currentPrefix"),
+      currentTime: document.getElementById("currentTime"),
+      currentPhone: document.getElementById("currentPhone"),
+      currentPassword: document.getElementById("currentPassword"),
+      currentFull: document.getElementById("currentFull"),
+      searchInput: document.getElementById("searchInput"),
+      recordBody: document.getElementById("recordBody"),
+      recordCount: document.getElementById("recordCount"),
+      lastStatus: document.getElementById("lastStatus"),
+      emptyState: document.getElementById("emptyState"),
+      editDialog: document.getElementById("editDialog"),
+      editForm: document.getElementById("editForm"),
+      closeEditBtn: document.getElementById("closeEditBtn"),
+      cancelEditBtn: document.getElementById("cancelEditBtn"),
+      editPrefix: document.getElementById("editPrefix"),
+      editTime: document.getElementById("editTime"),
+      editPhone: document.getElementById("editPhone"),
+      editPassword: document.getElementById("editPassword"),
+      editFull: document.getElementById("editFull"),
+      toast: document.getElementById("toast")
+    };
+
+    function makeKey(phone, password) {
+      return `${String(phone).trim().toUpperCase()}__${String(password).trim()}`;
+    }
+
+    function buildFull(prefix, time, phone, password) {
+      const head = String(prefix).trim();
+      const body = `${String(time).trim()} | ${String(phone).trim()} | ${String(password).trim()}`;
+      return head ? `${head} | ${body}` : body;
+    }
+
+    function normalizeString(value) {
+      return value == null ? "" : String(value).trim();
+    }
+
+    function validateRecordFields(record) {
+      if (!TIME_RE.test(record.time)) return "时间格式不正确";
+      if (!PHONE_RE.test(record.phone)) return "手机号只能包含数字、+、X、x";
+      if (!record.password) return "密码不能为空";
+      return "";
+    }
+
+    function normalizeRecord(record) {
+      const next = {
+        prefix: normalizeString(record.prefix),
+        time: normalizeString(record.time),
+        phone: normalizeString(record.phone),
+        password: normalizeString(record.password),
+        full: normalizeString(record.full),
+        updatedAt: normalizeString(record.updatedAt) || new Date().toISOString()
+      };
+      const error = validateRecordFields(next);
+      if (error) return null;
+      if (!next.full) {
+        next.full = buildFull(next.prefix, next.time, next.phone, next.password);
+      }
+      next.key = makeKey(next.phone, next.password);
+      return next;
+    }
+
+    function cleanPrefix(text) {
+      let prefix = normalizeString(text);
+      prefix = prefix.replace(/^.*[:：]\s*/, "").trim();
+      return prefix;
+    }
+
+    function parseLine(line) {
+      const raw = String(line).trim();
+      if (!raw || !raw.includes("|")) return null;
+
+      const timeMatches = Array.from(raw.matchAll(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/g));
+      for (const match of timeMatches) {
+        const time = match[0];
+        const afterTime = raw.slice(match.index + time.length);
+        const tailMatch = afterTime.match(/^\s*\|\s*([+\dXx]+)\s*\|\s*([^|\r\n]+)\s*$/);
+        if (!tailMatch) continue;
+
+        const beforeTime = raw.slice(0, match.index).trim();
+        const prefix = beforeTime.endsWith("|")
+          ? cleanPrefix(beforeTime.slice(0, -1))
+          : "";
+        const phone = tailMatch[1].trim();
+        const password = tailMatch[2].trim();
+
+        return normalizeRecord({ prefix, time, phone, password, full: raw });
+      }
+
+      return null;
+    }
+
+    function parseRecords(text) {
+      const map = new Map();
+      String(text).split(/\r?\n/).forEach(line => {
+        const record = parseLine(line);
+        if (record) {
+          map.set(record.key, { ...record, updatedAt: new Date().toISOString() });
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const data = raw ? JSON.parse(raw) : [];
+        const items = Array.isArray(data) ? data : data.records;
+        if (!Array.isArray(items)) return [];
+
+        const map = new Map();
+        items.forEach(item => {
+          const record = normalizeRecord(item);
+          if (record) map.set(record.key, record);
+        });
+        return Array.from(map.values());
+      } catch (error) {
+        showToast("读取本地数据失败");
+        return [];
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+    }
+
+    function saveWebuiUrl() {
+      localStorage.setItem(WEBUI_URL_KEY, els.webuiUrlInput.value.trim());
+    }
+
+    function compareByTimeDesc(a, b) {
+      const timeCompare = String(b.time).localeCompare(String(a.time));
+      if (timeCompare !== 0) return timeCompare;
+      return String(b.updatedAt).localeCompare(String(a.updatedAt));
+    }
+
+    function getFilteredRecords() {
+      const query = els.searchInput.value.trim().toLowerCase();
+      return state.records
+        .slice()
+        .sort(compareByTimeDesc)
+        .filter(record => {
+          if (!query) return true;
+          return [record.phone, record.password, record.time]
+            .some(value => String(value).toLowerCase().includes(query));
+        });
+    }
+
+    function render() {
+      const records = getFilteredRecords();
+      els.recordBody.innerHTML = "";
+
+      records.forEach((record, index) => {
+        const row = document.createElement("tr");
+        row.appendChild(makeCell(index + 1, "col-index"));
+        row.appendChild(makeCell(record.prefix || "-", "col-prefix mono"));
+        row.appendChild(makeCell(record.time, "col-time mono"));
+        row.appendChild(makeCell(record.phone, "col-phone mono"));
+        row.appendChild(makeCell(record.password, "col-password mono"));
+        row.appendChild(makeCell(record.full, "full-line mono"));
+        row.appendChild(makeActionsCell(record.key));
+        els.recordBody.appendChild(row);
+      });
+
+      els.emptyState.classList.toggle("hidden", records.length !== 0);
+      els.recordCount.textContent = `${records.length} / ${state.records.length} 条`;
+      renderRunner();
+    }
+
+    function getCurrentRunnerRecord() {
+      if (state.runnerIndex < 0 || state.runnerIndex >= state.runnerQueue.length) {
+        return null;
+      }
+      return state.runnerQueue[state.runnerIndex];
+    }
+
+    function renderRunner() {
+      const record = getCurrentRunnerRecord();
+      const hasQueue = state.runnerQueue.length > 0;
+
+      els.prevRunnerBtn.disabled = !hasQueue || state.runnerIndex <= 0;
+      els.nextRunnerBtn.disabled = !hasQueue || state.runnerIndex >= state.runnerQueue.length - 1;
+      els.copyCurrentFullBtn.disabled = !record;
+      els.copyCurrentPhoneBtn.disabled = !record;
+      els.copyCurrentPasswordBtn.disabled = !record;
+
+      if (!record) {
+        els.runnerPosition.textContent = "未开始";
+        els.runnerKey.textContent = "当前无数据";
+        els.currentPrefix.textContent = "-";
+        els.currentTime.textContent = "-";
+        els.currentPhone.textContent = "-";
+        els.currentPassword.textContent = "-";
+        els.currentFull.value = "";
+        return;
+      }
+
+      els.runnerPosition.textContent = `当前第 ${state.runnerIndex + 1} / ${state.runnerQueue.length} 条`;
+      els.runnerKey.textContent = `唯一键：${record.phone} + ${record.password}`;
+      els.currentPrefix.textContent = record.prefix || "-";
+      els.currentTime.textContent = record.time;
+      els.currentPhone.textContent = record.phone;
+      els.currentPassword.textContent = record.password;
+      els.currentFull.value = record.full;
+    }
+
+    function makeCell(text, className) {
+      const cell = document.createElement("td");
+      if (className) cell.className = className;
+      cell.textContent = text;
+      return cell;
+    }
+
+    function makeActionsCell(key) {
+      const cell = document.createElement("td");
+      cell.className = "col-actions";
+      const wrap = document.createElement("div");
+      wrap.className = "actions";
+
+      [
+        ["复制整行", "copy-full", ""],
+        ["复制手机号", "copy-phone", ""],
+        ["复制密码", "copy-password", ""],
+        ["编辑", "edit", ""],
+        ["删除", "delete", "danger"]
+      ].forEach(([label, action, variant]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.dataset.action = action;
+        button.dataset.key = key;
+        if (variant) button.className = variant;
+        wrap.appendChild(button);
+      });
+
+      cell.appendChild(wrap);
+      return cell;
+    }
+
+    function setStatus(text) {
+      els.lastStatus.textContent = text || "按时间倒序显示";
+    }
+
+    function upsertRecords(records) {
+      const indexByKey = new Map(state.records.map((record, index) => [record.key, index]));
+      let added = 0;
+      let updated = 0;
+
+      records.forEach(record => {
+        const next = { ...record, updatedAt: new Date().toISOString() };
+        if (indexByKey.has(next.key)) {
+          const index = indexByKey.get(next.key);
+          state.records[index] = { ...state.records[index], ...next };
+          updated += 1;
+        } else {
+          state.records.push(next);
+          indexByKey.set(next.key, state.records.length - 1);
+          added += 1;
+        }
+      });
+
+      saveRecords();
+      render();
+      setStatus(`新增 ${added} 条，更新 ${updated} 条`);
+      return { added, updated };
+    }
+
+    function startRunner() {
+      const pastedRecords = parseRecords(els.rawInput.value);
+      const queue = pastedRecords.length > 0
+        ? pastedRecords
+        : state.records.slice().sort(compareByTimeDesc);
+
+      if (queue.length === 0) {
+        state.runnerQueue = [];
+        state.runnerIndex = -1;
+        renderRunner();
+        showToast("没有可处理的数据");
+        return;
+      }
+
+      state.runnerQueue = queue;
+      state.runnerIndex = 0;
+      renderRunner();
+      showToast(`已开始，共 ${queue.length} 条`);
+    }
+
+    function moveRunner(step) {
+      if (state.runnerQueue.length === 0) {
+        showToast("请先点击开始");
+        return;
+      }
+      const nextIndex = state.runnerIndex + step;
+      if (nextIndex < 0 || nextIndex >= state.runnerQueue.length) {
+        showToast(step > 0 ? "已经是最后一条" : "已经是第一条");
+        return;
+      }
+      state.runnerIndex = nextIndex;
+      renderRunner();
+    }
+
+    function copyCurrent(field) {
+      const record = getCurrentRunnerRecord();
+      if (!record) {
+        showToast("请先点击开始");
+        return;
+      }
+      const labels = {
+        full: "已复制当前整行",
+        phone: "已复制当前手机号",
+        password: "已复制当前密码"
+      };
+      copyText(record[field], labels[field]);
+    }
+
+    function openWebui() {
+      const url = els.webuiUrlInput.value.trim();
+      if (!url) {
+        showToast("请先填写 WebUI 地址");
+        els.webuiUrlInput.focus();
+        return;
+      }
+      saveWebuiUrl();
+      window.open(url, "_blank", "noopener,noreferrer");
+      showToast("已打开 WebUI");
+    }
+
+    function replaceRecords(records) {
+      state.records = records.map(record => ({ ...record, updatedAt: new Date().toISOString() }));
+      saveRecords();
+      render();
+      setStatus(`已覆盖为 ${records.length} 条`);
+    }
+
+    function handleParseImport() {
+      const records = parseRecords(els.rawInput.value);
+      if (records.length === 0) {
+        showToast("没有解析到符合格式的记录");
+        return;
+      }
+      const result = upsertRecords(records);
+      showToast(`导入完成：新增 ${result.added}，更新 ${result.updated}`);
+    }
+
+    function handleReplaceAll() {
+      const records = parseRecords(els.rawInput.value);
+      if (records.length === 0 && !confirm("没有解析到记录，是否覆盖为空数据？")) {
+        return;
+      }
+      if (state.records.length > 0 && !confirm("确定用当前解析结果覆盖全部已有数据？")) {
+        return;
+      }
+      replaceRecords(records);
+      showToast("已覆盖当前全部数据");
+    }
+
+    function deleteRecord(key) {
+      const record = findRecord(key);
+      if (!record) return;
+      if (!confirm("确定删除这条记录？")) return;
+      state.records = state.records.filter(item => item.key !== key);
+      saveRecords();
+      render();
+      setStatus("已删除 1 条");
+      showToast("已删除");
+    }
+
+    function clearAllRecords() {
+      if (state.records.length === 0) {
+        showToast("当前没有可删除的数据");
+        return;
+      }
+      if (!confirm("确定删除全部数据？此操作不可撤销。")) return;
+      if (!confirm("请再次确认：真的要删除全部账号记录吗？")) return;
+      state.records = [];
+      saveRecords();
+      render();
+      setStatus("已删除全部数据");
+      showToast("全部数据已删除");
+    }
+
+    function findRecord(key) {
+      return state.records.find(record => record.key === key);
+    }
+
+    async function copyText(text, message) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          fallbackCopy(text);
+        }
+        showToast(message || "已复制");
+      } catch (error) {
+        try {
+          fallbackCopy(text);
+          showToast(message || "已复制");
+        } catch (fallbackError) {
+          showToast("复制失败，请手动复制");
+        }
+      }
+    }
+
+    function fallbackCopy(text) {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-9999px";
+      area.style.top = "0";
+      document.body.appendChild(area);
+      area.focus();
+      area.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(area);
+      if (!ok) throw new Error("copy failed");
+    }
+
+    function showToast(message) {
+      const item = document.createElement("div");
+      item.className = "toast-item";
+      item.textContent = message;
+      els.toast.appendChild(item);
+      window.setTimeout(() => item.remove(), 2700);
+    }
+
+    function openEditDialog(key) {
+      const record = findRecord(key);
+      if (!record) return;
+
+      state.editingKey = key;
+      state.fullTouched = false;
+      els.editPrefix.value = record.prefix;
+      els.editTime.value = record.time;
+      els.editPhone.value = record.phone;
+      els.editPassword.value = record.password;
+      els.editFull.value = record.full;
+
+      if (typeof els.editDialog.showModal === "function") {
+        els.editDialog.showModal();
+      } else {
+        els.editDialog.setAttribute("open", "open");
+      }
+    }
+
+    function closeEditDialog() {
+      state.editingKey = null;
+      els.editDialog.close();
+    }
+
+    function getEditRecord() {
+      const prefix = normalizeString(els.editPrefix.value);
+      const time = normalizeString(els.editTime.value);
+      const phone = normalizeString(els.editPhone.value);
+      const password = normalizeString(els.editPassword.value);
+      const full = normalizeString(els.editFull.value) || buildFull(prefix, time, phone, password);
+      return normalizeRecord({ prefix, time, phone, password, full });
+    }
+
+    function saveEdit() {
+      const oldKey = state.editingKey;
+      const next = getEditRecord();
+      if (!next) {
+        showToast("请检查时间、手机号和密码");
+        return;
+      }
+
+      const currentIndex = state.records.findIndex(record => record.key === oldKey);
+      const duplicateIndex = state.records.findIndex(record => record.key === next.key && record.key !== oldKey);
+      if (duplicateIndex !== -1 && !confirm("已存在相同手机号和密码的记录，保存后会合并覆盖，是否继续？")) {
+        return;
+      }
+
+      next.updatedAt = new Date().toISOString();
+      if (duplicateIndex !== -1) {
+        state.records = state.records.filter((_, index) => index !== currentIndex && index !== duplicateIndex);
+        state.records.push(next);
+      } else if (currentIndex !== -1) {
+        state.records[currentIndex] = next;
+      } else {
+        state.records.push(next);
+      }
+
+      saveRecords();
+      render();
+      setStatus("已保存编辑");
+      closeEditDialog();
+      showToast("已保存");
+    }
+
+    function refreshFullFromEditFields() {
+      if (state.fullTouched) return;
+      els.editFull.value = buildFull(
+        els.editPrefix.value,
+        els.editTime.value,
+        els.editPhone.value,
+        els.editPassword.value
+      );
+    }
+
+    function exportBackup() {
+      const payload = {
+        app: "copy_tool_records",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        records: state.records
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `copy_tool_records_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast("备份已导出");
+    }
+
+    function importBackupFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || ""));
+          const items = Array.isArray(data) ? data : data.records;
+          if (!Array.isArray(items)) throw new Error("invalid backup");
+
+          const map = new Map();
+          items.forEach(item => {
+            const record = normalizeRecord(item);
+            if (record) map.set(record.key, record);
+          });
+          const records = Array.from(map.values());
+          if (records.length === 0) {
+            showToast("备份中没有有效记录");
+            return;
+          }
+
+          const result = upsertRecords(records);
+          showToast(`恢复完成：新增 ${result.added}，更新 ${result.updated}`);
+        } catch (error) {
+          showToast("导入失败，请检查 JSON 文件");
+        } finally {
+          els.backupInput.value = "";
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function bindEvents() {
+      els.parseImportBtn.addEventListener("click", handleParseImport);
+      els.replaceAllBtn.addEventListener("click", handleReplaceAll);
+      els.clearInputBtn.addEventListener("click", () => {
+        els.rawInput.value = "";
+        showToast("输入框已清空");
+      });
+      els.exportBtn.addEventListener("click", exportBackup);
+      els.importBtn.addEventListener("click", () => els.backupInput.click());
+      els.deleteAllBtn.addEventListener("click", clearAllRecords);
+      els.webuiUrlInput.addEventListener("input", saveWebuiUrl);
+      els.openWebuiBtn.addEventListener("click", openWebui);
+      els.startRunnerBtn.addEventListener("click", startRunner);
+      els.prevRunnerBtn.addEventListener("click", () => moveRunner(-1));
+      els.nextRunnerBtn.addEventListener("click", () => moveRunner(1));
+      els.copyCurrentFullBtn.addEventListener("click", () => copyCurrent("full"));
+      els.copyCurrentPhoneBtn.addEventListener("click", () => copyCurrent("phone"));
+      els.copyCurrentPasswordBtn.addEventListener("click", () => copyCurrent("password"));
+      els.searchInput.addEventListener("input", render);
+      els.backupInput.addEventListener("change", event => {
+        const file = event.target.files && event.target.files[0];
+        if (file) importBackupFile(file);
+      });
+
+      els.recordBody.addEventListener("click", event => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        const record = findRecord(button.dataset.key);
+        if (!record && button.dataset.action !== "delete") return;
+
+        const action = button.dataset.action;
+        if (action === "copy-full") copyText(record.full, "已复制整行");
+        if (action === "copy-phone") copyText(record.phone, "已复制手机号");
+        if (action === "copy-password") copyText(record.password, "已复制密码");
+        if (action === "edit") openEditDialog(record.key);
+        if (action === "delete") deleteRecord(button.dataset.key);
+      });
+
+      els.closeEditBtn.addEventListener("click", closeEditDialog);
+      els.cancelEditBtn.addEventListener("click", closeEditDialog);
+      els.editForm.addEventListener("submit", event => {
+        event.preventDefault();
+        saveEdit();
+      });
+
+      [els.editPrefix, els.editTime, els.editPhone, els.editPassword].forEach(input => {
+        input.addEventListener("input", refreshFullFromEditFields);
+      });
+      els.editFull.addEventListener("input", () => {
+        state.fullTouched = true;
+      });
+    }
+
+    function init() {
+      state.records = loadRecords();
+      els.webuiUrlInput.value = localStorage.getItem(WEBUI_URL_KEY) || "";
+      bindEvents();
+      render();
+    }
+
+    init();
+  </script>
+</body>
+</html>
